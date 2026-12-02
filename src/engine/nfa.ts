@@ -40,6 +40,7 @@ export class NfaBuilder {
           label: cpLabel(cp),
           test: (c) => c === cp,
           span: node.span,
+          sampleCp: cp,
         };
         return this.consumer(test, node.span);
       }
@@ -49,6 +50,8 @@ export class NfaBuilder {
           label: '.',
           test: (c) => !isSurrogate(c),
           span: node.span,
+          // 点号的代表字符取普通标量 a；仅用于把插入/替换落地为具体修正串。
+          sampleCp: 0x61,
         };
         return this.consumer(test, node.span);
       }
@@ -59,6 +62,8 @@ export class NfaBuilder {
           label,
           test: (c) => !isSurrogate(c) && ranges.some((r) => c >= r.lo && c <= r.hi),
           span: node.span,
+          // 取第一个递增范围的下界作为集合代表码点（解析器保证范围非空且递增）。
+          sampleCp: ranges[0].lo,
         };
         return this.consumer(test, node.span);
       }

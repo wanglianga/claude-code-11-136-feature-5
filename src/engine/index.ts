@@ -2,6 +2,7 @@
 // 更换表达式必须重新 compile；只换输入时复用编译产物，保证旧计算不会回填新实验。
 
 import { runBacktrack } from './backtrack';
+import { approximateEdit, type ApproxOptions, type ApproxResult } from './approx';
 import { buildNfa } from './nfa';
 import { runNfa } from './nfaSim';
 import { parse, type ParseOutcome } from './parser';
@@ -54,6 +55,39 @@ export function accepts(compiled: CompiledRegex, input: string, engine: EngineKi
   return runMatch(compiled, input, engine).verdict === 'match';
 }
 
+/**
+ * 近似输入解释：计算原文到该表达式语言的最少码点编辑数，
+ * 在 k 内交付最优修正串与逐步脚本（含独立核验与真实求值轨迹）。
+ */
+export function approximate(
+  compiled: CompiledRegex,
+  input: string,
+  k: number,
+  options?: ApproxOptions,
+): ApproxResult {
+  return approximateEdit(compiled.nfa, input, k, options);
+}
+
 export * from './types';
 export { parse } from './parser';
 export { toCodePoints, cpLabel, cpPosToUtf16, utf16ToCpPos, boundaryMarkers } from './utf';
+export {
+  approximateEdit,
+  applyEditScript,
+  normalizeK,
+  DEFAULT_APPROX_K,
+  DEFAULT_APPROX_MAX_WORK,
+} from './approx';
+export type {
+  ApproxStatus,
+  ApproxResult,
+  ApproxOptions,
+  ApproxTrace,
+  ApproxVerification,
+  CostUpdate,
+  LayerTrace,
+  AlignmentOp,
+  EditStep,
+  AlignKind,
+  ReplayOutcome,
+} from './approx';

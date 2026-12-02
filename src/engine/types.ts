@@ -57,6 +57,12 @@ export interface CharTest {
   test: (cp: number) => boolean;
   /** 对应 AST 节点源码区间，供界面联动高亮。 */
   span: Span;
+  /**
+   * 该字符边接受的一个具体 Unicode 标量码点，用于近似编辑重建修正串时
+   * 把“插入/替换到这条边”落地为真实字符：字面量取自身，点号取 a，集合取最小范围下界。
+   * 距离计算只依赖边的存在与代价，不依赖该代表码点。
+   */
+  sampleCp: number;
 }
 
 /** Thompson NFA 的一个状态（程序状态）。 */

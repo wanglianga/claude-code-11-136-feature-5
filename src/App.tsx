@@ -7,6 +7,7 @@ import { AstTree } from './components/AstTree';
 import { NfaGraph } from './components/NfaGraph';
 import { EventList } from './components/EventList';
 import { BenchmarkPanel } from './components/BenchmarkPanel';
+import { ApproxPanel } from './components/ApproxPanel';
 import { deleteExperiment, listExperiments, newId, saveExperiment, type SavedExperiment } from './db';
 import { buildExport, downloadJson, parseImport, ImportValidationError } from './persistence';
 
@@ -28,7 +29,7 @@ const PRESETS: Preset[] = [
   { name: '错误恢复：倒序范围', pattern: '[z-a]', input: 'z' },
 ];
 
-type Tab = 'nfa' | 'ast' | 'benchmark' | 'saved';
+type Tab = 'nfa' | 'ast' | 'benchmark' | 'saved' | 'approx';
 
 export default function App() {
   const [pattern, setPattern] = useState('(a|aa)*b');
@@ -234,6 +235,11 @@ export default function App() {
             {result?.verdict === 'reject' && (
               <p className="hint-text">拒绝原因：{result.rejectReason}（停在码点位置 {result.rejectAt}）</p>
             )}
+            {result?.verdict === 'reject' && compiled.ok && (
+              <button className="approx-entry-btn" onClick={() => setTab('approx')}>
+                🧭 输入被拒绝？查看近似输入解释：最少改几个码点能通过、给出可复验修正脚本
+              </button>
+            )}
           </section>
 
           <section className="panel">
@@ -309,6 +315,7 @@ export default function App() {
               <button className={tab === 'nfa' ? 'tab active' : 'tab'} onClick={() => setTab('nfa')}>Thompson 自动机</button>
               <button className={tab === 'ast' ? 'tab active' : 'tab'} onClick={() => setTab('ast')}>解析结构 AST</button>
               <button className={tab === 'benchmark' ? 'tab active' : 'tab'} onClick={() => setTab('benchmark')}>(a|aa)*b 对照基准</button>
+              <button className={tab === 'approx' ? 'tab active' : 'tab'} onClick={() => setTab('approx')}>近似输入解释</button>
               <button className={tab === 'saved' ? 'tab active' : 'tab'} onClick={() => setTab('saved')}>已存实验 ({saved.length})</button>
             </div>
 
@@ -328,10 +335,21 @@ export default function App() {
               <AstTree ast={compiled.compiled.ast} activeSpan={activeSpan} onHoverSpan={setHoverSpan} />
             )}
             {tab === 'benchmark' && <BenchmarkPanel />}
+            {tab === 'approx' && (
+              <ApproxPanel
+                compiled={compiled.ok && compiled.compiled ? compiled.compiled : null}
+                pattern={pattern}
+                input={input}
+                onPatternChange={setPattern}
+                onInputChange={setInput}
+                onHoverSpan={setHoverSpan}
+                onNotify={setToast}
+              />
+            )}
             {tab === 'saved' && (
               <SavedList saved={saved} onOpen={handleOpen} onDelete={handleDelete} currentId={currentId} />
             )}
-            {!compiled.ok && tab !== 'benchmark' && tab !== 'saved' && (
+            {!compiled.ok && tab !== 'benchmark' && tab !== 'saved' && tab !== 'approx' && (
               <div className="placeholder">
                 <p className="error-text">表达式未通过解析，没有可展示的编译结构。</p>
                 <p className="hint-text">修正上面的语法错误后，NFA 与 AST 会重新生成；错误恢复不会复用任何旧编译产物。</p>
